@@ -1,3 +1,94 @@
+// #################################################
+//  Instituto Federal da Bahia
+//  Salvador - BA
+//  Curso de Análise e Desenvolvimento de Sistemas http://ads.ifba.edu.br
+//  Disciplina: INF029 - Laboratório de Programação
+//  Professor: Renato Novais - renato@ifba.edu.br
+//
+//  ----- Dados do Aluno -----
+//  Nome: Isaque Escoredo
+//  Matrícula: 20261160024
+// #################################################
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "trabalho1.h"
+
+int somar(int x, int y) {
+    return x + y;
+}
+
+int fatorial(int x) {
+    int fat = 1;
+    for (int i = 2; i <= x; i++) {
+        fat *= i;
+    }
+    return fat;
+}
+
+int ehBissexto(int ano) {
+    return (ano % 4 == 0 && (ano % 100 != 0 || ano % 400 == 0));
+}
+
+int diasNoMes(int mes, int ano) {
+    int dias[] = {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (mes == 2 && ehBissexto(ano)) {
+        return 29;
+    }
+    return dias[mes];
+}
+
+DataQuebrada quebraData(char data[]) {
+    DataQuebrada dq;
+    char sDia[3], sMes[3], sAno[5];
+    int i = 0, j = 0;
+
+    dq.valido = 0;
+
+    
+    while (data[i] != '/' && data[i] != '\0') {
+        if (data[i] < '0' || data[i] > '9' || j >= 2) return dq;
+        sDia[j++] = data[i++];
+    }
+    if ((j != 1 && j != 2) || data[i] != '/') return dq;
+    sDia[j] = '\0';
+
+   
+    i++; 
+    j = 0;
+    while (data[i] != '/' && data[i] != '\0') {
+        if (data[i] < '0' || data[i] > '9' || j >= 2) return dq;
+        sMes[j++] = data[i++];
+    }
+    if ((j != 1 && j != 2) || data[i] != '/') return dq;
+    sMes[j] = '\0';
+
+   
+    i++; 
+    j = 0;
+    while (data[i] != '\0') {
+        if (data[i] < '0' || data[i] > '9' || j >= 4) return dq;
+        sAno[j++] = data[i++];
+    }
+    if (j != 2 && j != 4) return dq;
+    sAno[j] = '\0';
+
+    dq.iDia = atoi(sDia);
+    dq.iMes = atoi(sMes);
+    dq.iAno = atoi(sAno);
+
+  
+    if (j == 2) {
+        dq.iAno += 2000;
+    }
+
+    dq.valido = 1;
+    return dq;
+}
+
+//Qt do Trabalho 1
+
 int q1(char data[]) {
     DataQuebrada dq = quebraData(data);
     if (dq.valido == 0) return 0;
@@ -6,29 +97,31 @@ int q1(char data[]) {
     int m = dq.iMes;
     int a = dq.iAno;
 
-    if (a < 1 || m < 1 || m > 12 || d < 1 || d > 31) return 0;
-
-    int bissexto = (a % 4 == 0 && (a % 100 != 0 || a % 400 == 0));
-    int diasNoMes[] = {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    
-    if (bissexto) diasNoMes[2] = 29;
-    if (d > diasNoMes[m]) return 0;
+    if (a < 1 || m < 1 || m > 12 || d < 1 || d > diasNoMes(m, a)) {
+        return 0;
+    }
 
     return 1;
 }
 
 DiasMesesAnos q2(char datainicial[], char datafinal[]) {
-    DiasMesesAnos dma;
-    if (q1(datainicial) == 0) { dma.retorno = 2; return dma; }
-    if (q1(datafinal) == 0) { dma.retorno = 3; return dma; }
+    DiasMesesAnos dma = {0, 0, 0, 0};
+
+    if (q1(datainicial) == 0) {
+        dma.retorno = 2;
+        return dma;
+    }
+    if (q1(datafinal) == 0) {
+        dma.retorno = 3;
+        return dma;
+    }
 
     DataQuebrada di = quebraData(datainicial);
     DataQuebrada df = quebraData(datafinal);
 
-    long diasI = di.iAno * 365 + di.iMes * 30 + di.iDia;
-    long diasF = df.iAno * 365 + df.iMes * 30 + df.iDia;
-
-    if (diasI > diasF) {
+    if (di.iAno > df.iAno ||
+       (di.iAno == df.iAno && di.iMes > df.iMes) ||
+       (di.iAno == df.iAno && di.iMes == df.iMes && di.iDia > df.iDia)) {
         dma.retorno = 4;
         return dma;
     }
@@ -39,89 +132,14 @@ DiasMesesAnos q2(char datainicial[], char datafinal[]) {
 
     if (dma.qtdDias < 0) {
         dma.qtdMeses--;
-        dma.qtdDias += 30;  
-    }
-    if (dma.qtdMeses < 0) {
-        dma.qtdAnos--;
-        dma.qtdMeses += 12;
-    }
-
-    dma.retorno = 1;
-    return dma;
-}
-
-int q3(char *texto, char c, int isCaseSensitive) {
-    int qtdOcorrencias = 0;
-    int i = 0;
-    char charBusca = c;
-    
-    if (!isCaseSensitive && c >= 'A' && c <= 'Z') charBusca += 32;
-    if (!isCaseSensitive && c >= 'a' && c <= 'z') charBusca -= 32;
-
-    while (texto[i] != '\0') {
-        char atual = texto[i];
-        if (isCaseSensitive) {
-            if (atual == c) qtdOcorrencias++;
-        } else {
-            if (atual == c || atual == charBusca) qtdOcorrencias++;
+        int mesAnterior = df.iMes - 1;
+        int anoAnterior = df.iAno;
+        if (mesAnterior == 0) {
+            mesAnterior = 12;
+            anoAnterior--;
         }
-        i++;
-    }
-    return qtdOcorrencias;
-}
-
-int q4(char *strTexto, char *strBusca, int posicoes[30]) {
-    int qtdOcorrencias = 0;
-    int i = 0, j, k, posIdx = 0;
-
-    while (strTexto[i] != '\0') {
-        j = 0;
-        k = i;
-        while (strTexto[k] == strBusca[j] && strBusca[j] != '\0') {
-            k++;
-            j++;
-        }
-        if (strBusca[j] == '\0') {
-            posicoes[posIdx++] = i + 1; 
-            posicoes[posIdx++] = k;     
-            qtdOcorrencias++;
-        }
-        i++;
-    }
-    return qtdOcorrencias;
-
-}
-
-int q5(int num) {
-    int invertido = 0;
-    while (num > 0) {
-        invertido = invertido * 10 + (num % 10);
-        num /= 10;
-    }
-    return invertido;
-}
-
-int q6(int numerobase, int numerobusca) {
-    int qtdOcorrencias = 0;
-    int tempBusca = numerobusca;
-    int mult = 1;
-
-    while (tempBusca > 0) {
-        mult *= 10;
-        tempBusca /= 10;
+        dma.qtdDias += diasNoMes(mesAnterior, anoAnterior);
     }
 
-    while (numerobase > 0) {
-        if (numerobase % mult == numerobusca) {
-            qtdOcorrencias++;
-            numerobase /= mult; 
-        } else {
-            numerobase /= 10;
-        }
-    }
-    return qtdOcorrencias;
-}
-
-int q7(char matriz[8][10], char palavra[5]) {
-    return 1; 
+    if (dma.qtdMes
 }
